@@ -479,6 +479,26 @@ export function nextFreeDay(dates, entries, slot) {
   return dates.find((d) => !entries.some((e) => e.date === d && e.slot === slot)) || null;
 }
 
+// Wochenwechsel: Geplante Rezepte aus abgelaufenen Planungen, die nicht als gekocht abgehakt sind, wandern auf den
+// Merkzettel. Freie Notizen („Essen gehen“) bleiben außen vor – man kann sie nicht abhaken. Was schon auf dem
+// Merkzettel steht oder wieder eingeplant ist, wird nicht doppelt vorgemerkt. Die Ids sind aus dem Planeintrag
+// abgeleitet: Erledigen zwei Geräte das gleichzeitig, entsteht trotzdem nur ein Eintrag.
+export function planCarryOver({ entries, inbox = [], recipes, since, currentStart, slots = null }) {
+  const known = new Set(recipes.map((r) => r.id));
+  const due = entries
+    .filter((e) => e.recipeId && known.has(e.recipeId) && !e.cooked && e.date >= since && e.date < currentStart
+      && (!slots || !e.slot || slots.includes(e.slot)))
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.slot).localeCompare(String(b.slot)) || a.id.localeCompare(b.id));
+  const covered = new Set([...inbox.map((i) => i.recipeId), ...entries.filter((e) => e.date >= currentStart).map((e) => e.recipeId)]);
+  const add = [];
+  for (const e of due) {
+    if (covered.has(e.recipeId)) continue;
+    covered.add(e.recipeId);
+    add.push({ id: `carry-${e.id}`, recipeId: e.recipeId, note: e.note || '', servings: e.servings ?? null, by: e.by ?? null, carriedFrom: e.date });
+  }
+  return { add, remove: due.map((e) => e.id) };
+}
+
 // ---------- Vorrat ----------
 
 export function pantryStatus(item, todayIso) {

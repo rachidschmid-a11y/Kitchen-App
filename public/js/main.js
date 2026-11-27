@@ -19,7 +19,8 @@ import { initDevice } from './device.js';
 import { hydratePhotos, cleanupPhotos } from './photos.js';
 import { readLegacy } from './store.js';
 import { onUser, signIn, signInTest, signOut, usingEmulator } from './firebase.js';
-import { openHousehold, startSync, stopSync, writeAll, seedHousehold } from './cloud.js';
+import { openHousehold, startSync, stopSync, writeAll, seedHousehold, confirmWithServer } from './cloud.js';
+import { weekChangePending, carryOverUncooked } from './actions.js';
 
 const NAV = [
   ['rezepte', 'Rezepte', 'book'],
@@ -246,7 +247,34 @@ async function enter(user) {
   cleanupPhotos(store.all('recipes').map((r) => r.photoId), legacyPhotos).catch(() => {});
   // Erstes Mal mit diesem Konto: Anzeigenamen wählen.
   if (!me() && !whoSkipped()) setTimeout(whoAmIDialog, 300);
+  checkWeekChange();
 }
+
+// ---------- Wochenwechsel ----------
+
+// Von selbst ändert die App nie etwas, wenn sie lokal gegen die echte Datenbank läuft (Entwicklung).
+const autoChanges = usingEmulator || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+let checkingWeek = false;
+
+async function checkWeekChange() {
+  if (!started || !autoChanges || checkingWeek || !weekChangePending()) return;
+  checkingWeek = true;
+  try {
+    if (!(await confirmWithServer()) || !started) return; // ohne Netz: beim nächsten Mal
+    const n = carryOverUncooked();
+    if (n) {
+      toast(n === 1 ? '1 nicht gekochtes Gericht liegt jetzt auf dem Merkzettel' : `${n} nicht gekochte Gerichte liegen jetzt auf dem Merkzettel`,
+        { label: 'Ansehen', run: () => navigate('plan/naechste') });
+    }
+  } finally {
+    checkingWeek = false;
+  }
+}
+
+// Die App bleibt oft tagelang offen: auch beim Zurückkehren, bei neuem Netz und zwischendurch prüfen.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkWeekChange(); });
+window.addEventListener('online', () => checkWeekChange());
+setInterval(checkWeekChange, 15 * 60 * 1000);
 
 async function boot(user) {
   stopSync();

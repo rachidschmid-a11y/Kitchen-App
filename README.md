@@ -40,12 +40,13 @@ Deployment.
 9. [Setup Schritt 4: Deployment auf Firebase Hosting](#setup-schritt-4-deployment-auf-firebase-hosting)
 10. [Rezepte importieren](#rezepte-importieren)
 11. [Einkaufsliste und Abteilungen](#einkaufsliste-und-abteilungen)
-12. [Konfiguration](#konfiguration)
-13. [Tests](#tests)
-14. [Datenbank-Schema](#datenbank-schema)
-15. [Troubleshooting](#troubleshooting)
-16. [Sicherheitshinweise](#sicherheitshinweise)
-17. [Lizenz](#lizenz)
+12. [Wochenwechsel](#wochenwechsel)
+13. [Konfiguration](#konfiguration)
+14. [Tests](#tests)
+15. [Datenbank-Schema](#datenbank-schema)
+16. [Troubleshooting](#troubleshooting)
+17. [Sicherheitshinweise](#sicherheitshinweise)
+18. [Lizenz](#lizenz)
 
 ---
 
@@ -57,7 +58,7 @@ Deployment.
 | 🍳 **Rezeptseite** | Portionen umrechnen (Mengen passen sich an), Zutaten in Abschnitten („Für den Teig“), Zubereitung in Schritten, „angelegt von …“, „zuletzt gekocht vor …“, Zutaten abhaken, Hinweis „im Vorrat“ |
 | 👩‍🍳 **Kochmodus** | Ein Schritt pro Bildschirm in großer Schrift, Zutaten und Notizen einblendbar, **Timer** aus Zeitangaben im Schritt, Bildschirm bleibt an |
 | 📝 **Notizen** | Pro Rezept eine datierte Liste „Unsere Notizen“ für Änderungen und Extra-Schritte – mit Person und Datum, auch im Kochmodus sichtbar |
-| 🗓️ **Wochenplan** | Planungszeitraum frei wählbar (Starttag und 3–10 Tage, z. B. Freitag bis Freitag); Rezepte oder freie Einträge („Grillen bei Freunden“) je Tag und Mahlzeit; **Merkzettel** für Ideen und für die nächste Woche; „gekocht“ abhaken |
+| 🗓️ **Wochenplan** | Planungszeitraum frei wählbar (Starttag und 3–10 Tage, z. B. Freitag bis Freitag); Rezepte oder freie Einträge („Grillen bei Freunden“) je Tag und Mahlzeit; **Merkzettel** für Ideen und für die nächste Woche; „gekocht“ abhaken; beim **Wochenwechsel** wandern nicht gekochte Gerichte automatisch auf den Merkzettel (abschaltbar, mit „Doch gegessen“) |
 | 🛒 **Einkaufsliste** | **Automatisch aus dem Wochenplan**: gleiche Zutaten werden zusammengefasst und umgerechnet (auch „rote“ und „gelbe“ Paprika oder „frische“ und „glatte“ Petersilie), **Abteilungen werden automatisch erkannt** und nach Supermarkt-Reihenfolge sortiert (einstellbar; Milch wahlweise **frisch (Kühlregal) oder als H-Milch (Regal)**); „Wahrscheinlich schon da“ für Zutaten aus dem Vorrat; **Standard-Einkäufe** mit einem Tipp; „abgehakt von …“; Erledigtes in den Vorrat übernehmen |
 | 🏷️ **Zutaten einsortieren** | Die App ordnet fast jede Zutat selbst einer Abteilung zu (Fleisch, Milchprodukte, Gemüse, Gewürze, Konserven, Tiefkühl …). Ist sie unsicher, erscheint ein **rotes Ausrufezeichen** – antippen, Abteilung wählen, die Antwort gilt für den ganzen Haushalt und für ähnliche Namen. Hinweis nach Import und Speichern; Seite **„Zutaten prüfen“** zeigt alle unklaren Zutaten; Grundvorrat (Wasser, Salz, Öl …) steht unter „Wahrscheinlich schon da“ |
 | 🧺 **Vorrat** | Lebensmittel nach Kühlschrank, Tiefkühler und Speisekammer; Haltbarkeitsdatum mit „morgen“, „in 2 Tagen“; **Bald verbrauchen** markieren und passende Rezepte finden |
@@ -346,6 +347,22 @@ Der **Grundvorrat** (Wasser, Backpapier, Salz, Öl, gängige Gewürze) steht unt
 
 ---
 
+## Wochenwechsel
+
+Beginnt eine neue Planung (eingestellter Starttag), verschiebt die App geplante Rezepte aus der abgelaufenen Planung, die **nicht als gekocht abgehakt** sind, auf den Merkzettel – mit dem Datum, für das sie geplant waren.
+
+![Beispiel Wochenwechsel: Donnerstagabend, Freitagmorgen, Merkzettel und „Doch gegessen“](docs/screenshots/wochenwechsel.png)
+
+<sub>Beispiel mit erfundenen Daten, Planung Freitag bis Freitag</sub>
+
+- **Nicht verschoben** werden abgehakte Gerichte, freie Notizen („Essen gehen“ – man kann sie nicht abhaken) und der Starttag der neuen Planung.
+- **Nichts doppelt:** Was schon auf dem Merkzettel steht oder wieder eingeplant ist, wird nicht noch einmal vorgemerkt – auch nicht, wenn zwei Geräte gleichzeitig wechseln.
+- **Korrigieren:** War ein Gericht nur nicht abgehakt, reicht ⋯ → **„Doch gegessen“** (mit „Rückgängig“); beim Rezept zählt der geplante Tag als gekocht.
+- **Wann:** Es gibt keinen Server, der nachts arbeitet. Verschoben wird, sobald nach dem Wechsel jemand die App mit Internet öffnet oder zu ihr zurückkehrt. Ohne Netz wartet sie, damit kein veralteter Stand etwas verschiebt.
+- **Beim ersten Mal** zählt nur die letzte Planung; ältere Wochen bleiben liegen. War die App länger ungenutzt, wird ab dem letzten Wechsel nachgeholt.
+
+---
+
 ## Konfiguration
 
 | Was | Wo |
@@ -355,6 +372,7 @@ Der **Grundvorrat** (Wasser, Backpapier, Salz, Öl, gängige Gewürze) steht unt
 | Haushalts-Dokument | `HOUSEHOLD_ID` in `public/js/firebase.js` (Standard `kueche`) |
 | Gemini-Modell | `MODELS` in `public/js/ai-import.js` (neuestes Flash-Modell, dann Rückfall) |
 | Planungszeitraum, Mahlzeiten, Kategorien, Tags, Abteilungen, Standard-Einkäufe | in der App unter *Mehr* (gilt für alle) |
+| Nicht gekochte Gerichte beim Wochenwechsel auf den Merkzettel | in der App unter *Mehr → Wochenplan*, `settings.carryOver` (gilt für alle) |
 | Milch: frisch (Kühlregal) oder H-Milch (Regal) | in der App unter *Mehr → Abteilungen*, `settings.uhtMilk` (gilt für alle) |
 | Regeln zur Abteilungs-Erkennung | `public/js/aisles.js` (`RULES`, `VAGUE` für „unsicher“, `LEADING` für Beiwörter) |
 | Farbschema und Helligkeit | in der App unter *Mehr* (gilt pro Gerät) |
@@ -366,7 +384,7 @@ Der **Grundvorrat** (Wasser, Backpapier, Salz, Öl, gängige Gewürze) steht unt
 ## Tests
 
 ```bash
-npm test             # Kernlogik: Zutaten zerlegen, Mengen, Einkaufsliste, Abteilungs-Erkennung, Zeiträume,
+npm test             # Kernlogik: Zutaten zerlegen, Mengen, Einkaufsliste, Abteilungs-Erkennung, Zeiträume, Wochenwechsel,
                      # Text- und Foto-Import, Austauschformat, Fotos, Suche, App-Hülle
 npm run test:rules   # Zugriffsregeln gegen den Firestore-Emulator
 ```
@@ -387,7 +405,7 @@ households/kueche/recipes/{id}        title, description, servings, prepMin, coo
                                       steps[], categoryIds[], tagIds[], noteLog[],
                                       rating, favorite, lastCookedAt, photoId, by, createdAt
 households/kueche/mealPlan/{id}       date, slot, recipeId | note, servings, cooked, by
-households/kueche/planInbox/{id}      recipeId | note, servings   (Merkzettel)
+households/kueche/planInbox/{id}      recipeId | note, servings, carriedFrom   (Merkzettel)
 households/kueche/shoppingItems/{id}  key, name, amountText, aisle, source, checked, checkedBy
 households/kueche/pantry/{id}         name, amount, location, expiresAt, useSoon
 households/kueche/catalog/{id}           name, aisle, synonyms[], basic   (Zutaten-Katalog: eure Zuordnungen)
@@ -397,7 +415,8 @@ households/kueche/photos/{id}         full, thumb (Bytes), Typ, Größe
 
 `settings` enthält Haushaltsname, Personen (Anzeigename, Farbe, verknüpftes
 Google-Konto), Mahlzeiten, Planungszeitraum, die Reihenfolge der
-Abteilungen und die Milch-Einstellung (`uhtMilk`). Die App hält den Stand im Speicher und schreibt nach jeder
+Abteilungen, die Milch-Einstellung (`uhtMilk`) und den Wochenwechsel (`carryOver`,
+`carriedUntil` = zuletzt erledigter Wechsel). Die App hält den Stand im Speicher und schreibt nach jeder
 Änderung nur die geänderten Dokumente.
 
 ---
@@ -413,6 +432,8 @@ Abteilungen und die Milch-Einstellung (`uhtMilk`). Die App hält den Stand im Sp
 | „Kontingent aufgebraucht“ | Tageslimit des kostenlosen Tarifs erreicht – später erneut oder den Weg „Link, Video“ nutzen |
 | Nach einem Update alte Version | Seite einmal neu laden; der Service Worker holt die neue Version |
 | Eine Zutat steht in der falschen Abteilung | Rotes Ausrufezeichen oder die Zeile antippen und die Abteilung wählen – die App merkt es sich für alle. Fehlt eine Regel allgemein, in `public/js/aisles.js` ergänzen (mit Test in `tests/aisles.test.js`) |
+| Ein gegessenes Gericht liegt auf dem Merkzettel | Es war nicht als gekocht abgehakt: ⋯ → „Doch gegessen“ |
+| Beim Wochenwechsel wird nichts verschoben | Dazu muss die App nach dem Wechsel einmal **mit Internet** geöffnet werden; Einstellung unter *Mehr → Wochenplan* prüfen. Lokal gegen die echte Datenbank ändert die App absichtlich nichts von selbst |
 | Pop-up für die Anmeldung blockiert | Pop-ups für die Seite erlauben |
 
 ---

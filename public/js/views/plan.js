@@ -4,7 +4,7 @@ import { icon } from '../icons.js';
 import { esc, photoHtml, openDialog, toast, todayIso } from '../ui.js';
 import { isoWeek, formatPeriod, weekdayShort, parseISODate, formatDayLong, recipeGaps } from '../model.js';
 import {
-  periodStartFor, periodDatesFor, planSettings, activeSlots, openPlanDialog, openRecipePicker, activateInbox, generateShoppingList, entryTitle, markCooked, plannedWithoutIngredients,
+  periodStartFor, periodDatesFor, planSettings, activeSlots, openPlanDialog, openRecipePicker, activateInbox, generateShoppingList, entryTitle, markCooked, plannedWithoutIngredients, markInboxEaten,
 } from '../actions.js';
 import { navigate } from '../main.js';
 import { avatar, members, memberName } from '../members.js';
@@ -25,11 +25,14 @@ function entryCard(e, { past }) {
   </div>`;
 }
 
+// „20.11.“
+const shortDay = (iso) => { const d = parseISODate(iso); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+
 function inboxCard(item) {
   const r = item.recipeId ? store.get('recipes', item.recipeId) : null;
   return `<div class="inbox-item${r ? '' : ' note'}">
     ${r ? photoHtml(r, 'entry-thumb') : `<span class="entry-ic">${icon('note')}</span>`}
-    <span class="entry-title">${esc(r ? r.title : item.note)}</span>
+    <span class="inbox-text"><span class="entry-title">${esc(r ? r.title : item.note)}</span>${item.carriedFrom ? `<span class="carried" title="War für ${formatDayLong(item.carriedFrom)} geplant">nicht gekocht · ${shortDay(item.carriedFrom)}</span>` : ''}</span>
     <button type="button" class="btn small primary" data-activate="${item.id}">Aktivieren</button>
     <button type="button" class="icon-btn" data-inbox-menu="${item.id}" aria-label="Optionen">${icon('more')}</button>
   </div>`;
@@ -45,6 +48,10 @@ export function planView({ params }) {
   const entries = store.all('mealPlan').filter((e) => dates.includes(e.date));
   const inbox = store.all('planInbox');
   const planned = dates.filter((d) => entries.some((e) => e.date === d)).length;
+  const carried = inbox.filter((i) => i.carriedFrom).length;
+  const inboxHint = carried
+    ? `${carried} ${carried === 1 ? 'Gericht' : 'Gerichte'} nicht gekocht – auf dem Merkzettel`
+    : `${inbox.length} ${inbox.length === 1 ? 'Idee' : 'Ideen'} auf dem Merkzettel`;
 
   const days = dates.map((d) => {
     const isToday = d === today;
@@ -83,7 +90,7 @@ export function planView({ params }) {
       <a href="#/plan" class="${which === 'this' ? 'active' : ''}" role="tab" aria-selected="${which === 'this'}">Diese Woche</a>
       <a href="#/plan/naechste" class="${which === 'next' ? 'active' : ''}" role="tab" aria-selected="${which === 'next'}">Nächste Woche${inbox.length ? ` <span class="seg-count">${inbox.length}</span>` : ''}</a>
     </div>
-    ${which === 'next' ? inboxHtml : inbox.length ? `<a class="hint-link" href="#/plan/naechste">${icon('inbox')} ${inbox.length} ${inbox.length === 1 ? 'Idee' : 'Ideen'} auf dem Merkzettel ${icon('arrowRight')}</a>` : ''}
+    ${which === 'next' ? inboxHtml : inbox.length ? `<a class="hint-link${carried ? ' carried-hint' : ''}" href="#/plan/naechste">${icon('inbox')} ${inboxHint} ${icon('arrowRight')}</a>` : ''}
     <div class="days">${days}</div>
     <button type="button" class="btn primary full" data-generate>${icon('cart')} Einkaufsliste aus ${which === 'next' ? 'nächster' : 'dieser'} Woche</button>`;
 
@@ -180,7 +187,8 @@ function inboxMenu(id) {
   if (!item) return;
   openDialog({
     title: entryTitle(item),
-    body: `<div class="menu-list">
+    body: `${item.carriedFrom ? `<p class="muted small">War für ${formatDayLong(item.carriedFrom)} geplant und wurde nicht als gekocht abgehakt.</p>` : ''}<div class="menu-list">
+      ${item.carriedFrom ? `<button type="button" class="menu-row" data-act="eaten">${icon('check')} Doch gegessen – nur nicht abgehakt</button>` : ''}
       <button type="button" class="menu-row" data-act="day">${icon('calendar')} Tag selbst wählen</button>
       ${item.recipeId ? `<a class="menu-row" href="#/rezept/${item.recipeId}" data-close>${icon('book')} Rezept ansehen</a>` : ''}
       <button type="button" class="menu-row danger" data-act="del">${icon('trash')} Vom Merkzettel löschen</button>
@@ -191,6 +199,10 @@ function inboxMenu(id) {
         if (!act) return;
         close();
         if (act === 'day') openPlanDialog({ ...item, inboxId: id });
+        if (act === 'eaten') {
+          const undo = markInboxEaten(id);
+          if (undo) toast(`${entryTitle(item)} als gekocht vermerkt`, { label: 'Rückgängig', run: undo });
+        }
         if (act === 'del') store.remove('planInbox', id);
       });
     },

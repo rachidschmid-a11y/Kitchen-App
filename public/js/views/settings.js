@@ -113,6 +113,7 @@ export function settingsView({ rerender }) {
         </div></div>
       <p class="plan-preview">Aktuell: <b>${formatPeriod(periodStartFor('this'), s.planLength ?? 7)}</b><br>
         <span class="muted small">Jede Woche beginnt eine neue Planung. Bei mehr als 7 Tagen gehört der letzte Tag auch schon zur nächsten Planung – dort steht dasselbe Gericht.</span></p>
+      <label class="check-row"><input type="checkbox" id="carryOver"${s.carryOver !== false ? ' checked' : ''}> Nicht gekochte Gerichte beim Wochenwechsel auf den Merkzettel verschieben</label>
       <div class="field"><span>Welche Mahlzeiten plant ihr?</span>
         <div class="chip-wrap">${MEAL_SLOTS.map((m) => {
           const on = s.mealSlots.includes(m.id);
@@ -167,6 +168,7 @@ export function settingsView({ rerender }) {
     html,
     mount(root) {
       root.querySelector('#planStart').addEventListener('change', (e) => store.setSettings({ planStartDay: Number(e.target.value) }));
+      root.querySelector('#carryOver').addEventListener('change', (e) => store.setSettings({ carryOver: e.target.checked }));
       mountPeople(root);
       mountDevice(root);
       root.querySelectorAll('[data-cat-name]').forEach((inp) => inp.addEventListener('change', () => {

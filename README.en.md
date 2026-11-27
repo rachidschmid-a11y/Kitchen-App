@@ -38,12 +38,13 @@ instance – access rules, local development and deployment.
 9. [Setup step 4: Deploy to Firebase Hosting](#setup-step-4-deploy-to-firebase-hosting)
 10. [Importing recipes](#importing-recipes)
 11. [Shopping list and aisles](#shopping-list-and-aisles)
-12. [Configuration](#configuration)
-13. [Tests](#tests)
-14. [Database schema](#database-schema)
-15. [Troubleshooting](#troubleshooting)
-16. [Security notes](#security-notes)
-17. [License](#license)
+12. [Week change](#week-change)
+13. [Configuration](#configuration)
+14. [Tests](#tests)
+15. [Database schema](#database-schema)
+16. [Troubleshooting](#troubleshooting)
+17. [Security notes](#security-notes)
+18. [License](#license)
 
 ---
 
@@ -55,7 +56,7 @@ instance – access rules, local development and deployment.
 | 🍳 **Recipe page** | Scale servings (amounts adjust), ingredient sections ("for the dough"), numbered steps, "added by …", "last cooked … ago", tick off ingredients, "in the pantry" hint |
 | 👩‍🍳 **Cooking mode** | One step per screen in large type, ingredients and notes on demand, **timers** from times mentioned in a step, screen stays on |
 | 📝 **Notes** | A dated "our notes" list per recipe for changes and extra steps – with person and date, also visible while cooking |
-| 🗓️ **Meal plan** | Any planning period (start day and 3–10 days, e.g. Friday to Friday); recipes or free entries per day and meal; a **"for later" list** for ideas and next week; mark meals as cooked |
+| 🗓️ **Meal plan** | Any planning period (start day and 3–10 days, e.g. Friday to Friday); recipes or free entries per day and meal; a **"for later" list** for ideas and next week; mark meals as cooked; at the **week change** dishes that were not cooked move to the list automatically (can be turned off, with “eaten after all”) |
 | 🛒 **Shopping list** | **Generated from the meal plan**: identical ingredients are merged and converted (also “red” and “yellow” pepper, “fresh” and “flat-leaf” parsley), **aisles are detected automatically** and sorted in supermarket order (adjustable; milk either **fresh (chilled) or UHT (shelf)**); "probably at home" for pantry items; **staples** with one tap; "ticked off by …"; move bought items to the pantry |
 | 🏷️ **Sorting ingredients** | The app assigns almost every ingredient to an aisle itself (meat, dairy, vegetables, spices, tins, frozen …). When it is unsure, a **red exclamation mark** appears – tap it, pick the aisle, and the answer applies to the whole household and to similar names. A hint after import and save; a **“check ingredients”** page lists everything unclear; pantry staples (water, salt, oil …) appear under “probably at home” |
 | 🧺 **Pantry** | Food by fridge, freezer and cupboard; best-before with "tomorrow", "in 2 days"; mark **use soon** and find matching recipes |
@@ -324,6 +325,22 @@ The shopping list is generated from the meal plan. So that not everything ends u
 
 ---
 
+## Week change
+
+When a new planning period starts (your chosen start day), the app moves planned recipes from the past period that were **not marked as cooked** to the “for later” list – labelled with the date they were planned for.
+
+![Week change example: Thursday evening, Friday morning, the list and “eaten after all”](docs/screenshots/wochenwechsel.png)
+
+<sub>Example with made-up data, planning Friday to Friday</sub>
+
+- **Not moved:** cooked dishes, free-text entries (“eating out” – they cannot be ticked off) and the first day of the new period.
+- **No duplicates:** whatever is already on the list or planned again is not added twice – not even when two devices switch at the same time.
+- **Correcting:** if a dish was only not ticked off, use ⋯ → **“Doch gegessen”** (eaten after all, with undo); the planned day counts as cooked.
+- **When:** no server works overnight. Dishes move as soon as someone opens or returns to the app online after the change. Offline it waits, so outdated data never moves anything.
+- **The first time** only the last period is considered; older weeks stay untouched. If the app was not used for a while, it catches up from the last change handled.
+
+---
+
 ## Configuration
 
 | What | Where |
@@ -333,6 +350,7 @@ The shopping list is generated from the meal plan. So that not everything ends u
 | Household document | `HOUSEHOLD_ID` in `public/js/firebase.js` (default `kueche`) |
 | Gemini model | `MODELS` in `public/js/ai-import.js` (latest Flash model, then fallback) |
 | Planning period, meals, categories, tags, aisles, staples | in the app under *Mehr* (shared) |
+| Move uncooked dishes to the "for later" list at the week change | in the app under *Mehr → Wochenplan*, `settings.carryOver` (shared) |
 | Milk: fresh (chilled) or UHT (shelf) | in the app under *Mehr → Abteilungen*, `settings.uhtMilk` (shared) |
 | Aisle detection rules | `public/js/aisles.js` (`RULES`, `VAGUE` for “unsure”, `LEADING` for qualifiers) |
 | Colour scheme and brightness | in the app under *Mehr* (per device) |
@@ -344,7 +362,7 @@ The shopping list is generated from the meal plan. So that not everything ends u
 ## Tests
 
 ```bash
-npm test             # core logic: ingredient parsing, amounts, shopping list, aisle detection, periods,
+npm test             # core logic: ingredient parsing, amounts, shopping list, aisle detection, periods, week change,
                      # text and photo import, exchange format, photos, search, app shell
 npm run test:rules   # access rules against the Firestore emulator
 ```
@@ -365,7 +383,7 @@ households/kueche/recipes/{id}        title, description, servings, prepMin, coo
                                       steps[], categoryIds[], tagIds[], noteLog[],
                                       rating, favorite, lastCookedAt, photoId, by, createdAt
 households/kueche/mealPlan/{id}       date, slot, recipeId | note, servings, cooked, by
-households/kueche/planInbox/{id}      recipeId | note, servings   ("for later")
+households/kueche/planInbox/{id}      recipeId | note, servings, carriedFrom   ("for later")
 households/kueche/shoppingItems/{id}  key, name, amountText, aisle, source, checked, checkedBy
 households/kueche/pantry/{id}         name, amount, location, expiresAt, useSoon
 households/kueche/catalog/{id}           name, aisle, synonyms[], basic   (ingredient catalogue: your assignments)
@@ -374,7 +392,8 @@ households/kueche/photos/{id}         full, thumb (bytes), type, size
 ```
 
 `settings` holds the household name, people (display name, colour, linked
-Google account), meals, planning period, aisle order and the milk setting (`uhtMilk`). The app keeps the
+Google account), meals, planning period, aisle order the milk setting (`uhtMilk`) and the week change (`carryOver`,
+`carriedUntil` = last change handled). The app keeps the
 state in memory and writes only the changed documents after each change.
 
 ---
@@ -390,6 +409,8 @@ state in memory and writes only the changed documents after each change.
 | "Kontingent aufgebraucht" | daily free-tier limit reached – try later or use "link, video" |
 | Old version after an update | reload once; the service worker fetches the new version |
 | An ingredient is in the wrong aisle | tap the red exclamation mark or the row and pick the aisle – the app remembers it for everyone. If a rule is missing in general, add it in `public/js/aisles.js` (with a test in `tests/aisles.test.js`) |
+| A dish you ate is on the "for later" list | it was not marked as cooked: ⋯ → “Doch gegessen” (eaten after all) |
+| Nothing moves at the week change | the app has to be opened once **online** after the change; check the setting under *Mehr → Wochenplan*. Running locally against the real database, the app deliberately changes nothing on its own |
 | Sign-in pop-up blocked | allow pop-ups for the site |
 
 ---

@@ -5,7 +5,7 @@ import { esc, openDialog, toast, photoHtml, todayIso } from './ui.js';
 import { MEAL_SLOTS } from './seed.js';
 import {
   startOfPeriod, addDays, periodDates, weekdayShort, parseISODate, buildShoppingList, mergeGeneratedItems,
-  resolveIngredient, nextFreeDay, formatDayLong, normalizeName,
+  resolveIngredient, nextFreeDay, formatDayLong, normalizeName, planCarryOver, toISODate,
 } from './model.js';
 import { guessAisle, isDrinkingMilk, UHT_AISLE, coreName } from './aisles.js';
 
@@ -271,6 +271,54 @@ export function confirmAisle(name, aisle, basic = false) {
     const catalog = store.all('catalog');
     const key = resolveIngredient(name, catalog).key;
     store.setAll('shoppingItems', store.all('shoppingItems').map((i) => (resolveIngredient(i.name, catalog).key === key ? { ...i, aisle, basic: !!basic } : i)));
+  });
+}
+
+// Steht der Wochenwechsel noch aus? (Beginn der laufenden Planung ist neuer als der zuletzt erledigte Wechsel.)
+export const weekChangePending = () => (store.settings().carriedUntil || '') < toISODate(periodStartFor('this'));
+
+// Beim Wochenwechsel nicht gekochte Gerichte auf den Merkzettel verschieben. Beim ersten Mal zählt nur die letzte
+// Planung, damit nicht alles Alte auf einmal auftaucht. Liefert die Zahl der neuen Merkzettel-Einträge.
+export function carryOverUncooked() {
+  if (!weekChangePending()) return 0;
+  const settings = store.settings();
+  const start = periodStartFor('this');
+  const currentStart = toISODate(start);
+  if (settings.carryOver === false) {
+    store.setSettings({ carriedUntil: currentStart }); // ausgeschaltet: Altes später nicht nachholen
+    return 0;
+  }
+  // Immer mindestens die letzte Planung ansehen (auch nach einem Wechsel des Starttags); war die App länger zu,
+  // ab dem zuletzt erledigten Wechsel. Doppelt kann nichts passieren: Verschobenes ist nicht mehr im Plan.
+  const previous = toISODate(addDays(start, -7));
+  const since = settings.carriedUntil && settings.carriedUntil < previous ? settings.carriedUntil : previous;
+  const { add, remove } = planCarryOver({
+    entries: store.all('mealPlan'), inbox: store.all('planInbox'), recipes: store.all('recipes'),
+    since, currentStart, slots: settings.mealSlots,
+  });
+  let added = 0;
+  store.transaction(() => {
+    for (const item of add) if (!store.get('planInbox', item.id)) { store.add('planInbox', { ...item }); added++; }
+    if (remove.length) store.setAll('mealPlan', store.all('mealPlan').filter((e) => !remove.includes(e.id)));
+    store.setSettings({ carriedUntil: currentStart });
+  });
+  return added;
+}
+
+// „Doch gegessen“: Es wurde nur nicht abgehakt – Eintrag vom Merkzettel nehmen und beim Rezept vermerken.
+export function markInboxEaten(inboxId) {
+  const item = store.get('planInbox', inboxId);
+  if (!item) return null;
+  const recipe = item.recipeId ? store.get('recipes', item.recipeId) : null;
+  const before = recipe?.lastCookedAt ?? null;
+  store.transaction(() => {
+    const when = item.carriedFrom ? parseISODate(item.carriedFrom).setHours(18) : Date.now();
+    if (recipe && (!recipe.lastCookedAt || recipe.lastCookedAt < when)) store.update('recipes', recipe.id, { lastCookedAt: when });
+    store.remove('planInbox', inboxId);
+  });
+  return () => store.transaction(() => {
+    if (recipe) store.update('recipes', recipe.id, { lastCookedAt: before });
+    store.add('planInbox', { ...item });
   });
 }
 

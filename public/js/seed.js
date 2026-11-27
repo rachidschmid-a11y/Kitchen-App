@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   planLength: 7, // Tage pro Planung, 3–10; der Rhythmus bleibt wöchentlich
   aisleOrder: AISLES,
   uhtMilk: false, // true = Milch als H-Milch aus dem Regal statt aus dem Kühlregal
+  carryOver: true, // beim Wochenwechsel nicht gekochte Gerichte auf den Merkzettel verschieben
 };
 
 const CATEGORIES = [

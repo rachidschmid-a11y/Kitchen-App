@@ -2,7 +2,7 @@
 // Nach jeder Änderung vergleicht die App ihren Stand mit dem zuletzt bekannten und schickt nur die
 // Unterschiede – auch Änderungen, die eine Ansicht direkt am Objekt gemacht hat, gehen so nicht verloren.
 import {
-  collection, doc, onSnapshot, writeBatch, setDoc, getDoc, getDocFromServer, getDocFromCache, deleteDoc, Bytes,
+  collection, doc, onSnapshot, writeBatch, setDoc, getDoc, getDocFromServer, getDocsFromServer, getDocFromCache, deleteDoc, Bytes,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { db, householdRef } from './firebase.js';
 import { store, COLLECTIONS, byCreated, normalize } from './store.js';
@@ -42,6 +42,22 @@ export async function openHousehold() {
     } catch (err) {
       return 'offline';
     }
+  }
+}
+
+// Frischen Stand von Plan und Merkzettel vom Server holen (ohne Netz: false). Nötig, bevor die App von sich aus
+// etwas ändert – sonst könnte ein Gerät mit altem Stand Gerichte verschieben, die inzwischen abgehakt wurden.
+export async function confirmWithServer() {
+  try {
+    await Promise.all([
+      getDocFromServer(householdRef),
+      getDocsFromServer(collection(householdRef, 'mealPlan')),
+      getDocsFromServer(collection(householdRef, 'planInbox')),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 600)); // die laufenden Abos übernehmen den Stand
+    return true;
+  } catch (e) {
+    return false;
   }
 }
 
