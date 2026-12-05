@@ -2,6 +2,8 @@
 
 Damit lassen sich viele Rezepte auf einmal in „Unsere Küche“ übernehmen: in der App unter
 **Mehr → Import & Export → Rezepte aus Datei importieren** oder unter **Rezepte → Importieren → Datei**.
+Statt einer Datei geht auch der Text: unter **Rezepte → Importieren → JSON** ins Textfeld kopieren
+(Codeblöcke und Sätze davor oder danach aus einem KI-Chat stören nicht).
 Die App zeigt vor dem Übernehmen, was neu ist, was es schon gibt und was nicht passt.
 
 Eine fertige Vorlage liegt daneben: [`rezepte-vorlage.json`](rezepte-vorlage.json).

@@ -60,7 +60,7 @@ instance – access rules, local development and deployment.
 | 🛒 **Shopping list** | **Generated from the meal plan**: identical ingredients are merged and converted (also “red” and “yellow” pepper, “fresh” and “flat-leaf” parsley), **aisles are detected automatically** and sorted in supermarket order (adjustable; milk either **fresh (chilled) or UHT (shelf)**); "probably at home" for pantry items; **staples** with one tap; "ticked off by …"; move bought items to the pantry |
 | 🏷️ **Sorting ingredients** | The app assigns almost every ingredient to an aisle itself (meat, dairy, vegetables, spices, tins, frozen …). When it is unsure, a **red exclamation mark** appears – tap it, pick the aisle, and the answer applies to the whole household and to similar names. A hint after import and save; a **“check ingredients”** page lists everything unclear; pantry staples (water, salt, oil …) appear under “probably at home” |
 | 🧺 **Pantry** | Food by fridge, freezer and cupboard; best-before with "tomorrow", "in 2 days"; mark **use soon** and find matching recipes |
-| 📸 **Recipe import** | **Read a photo** – photograph a cookbook page, recipe card or handwriting and [Gemini](#importing-recipes) extracts the recipe (several pages or several recipes at once, foreign recipes are translated, unreadable parts are flagged instead of guessed); **paste text** (websites, Instagram, WhatsApp); **AI chat** for links and videos; **JSON file** for many recipes at once |
+| 📸 **Recipe import** | **Read a photo** – photograph a cookbook page, recipe card or handwriting and [Gemini](#importing-recipes) extracts the recipe (several pages or several recipes at once, foreign recipes are translated, unreadable parts are flagged instead of guessed); **paste text** (websites, Instagram, WhatsApp); **AI chat** for links and videos; **paste JSON or load a file** for many recipes at once |
 | 🔗 **Sharing & PDF** | Share a recipe as a link – recipients see only that recipe, can scale servings and save it as PDF; no sign-in, no server |
 | 🖼️ **Photos** | From gallery or camera; compressed automatically after upload (about 100–190 KB instead of several MB) and shared with all devices |
 | 👥 **People** | Own display names with colours; the app shows who added, planned, noted or ticked off something |
@@ -124,6 +124,13 @@ instance – access rules, local development and deployment.
     <td align="center" width="33%"><img src="docs/screenshots/handy-import.png" alt="Import: read a photo with Gemini" width="240"><br><sub><b>Read a photo</b> – Gemini reads cookbook pages</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/handy-teilen.png" alt="Shared recipe page" width="240"><br><sub><b>Shared recipe</b> – no sign-in, save as PDF</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/handy-farben.png" alt="Colour scheme and device check" width="240"><br><sub><b>Colour scheme</b> – including your own colours</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/handy-json.png" alt="Import: paste JSON into a text box" width="240"><br><sub><b>Paste JSON</b> – one recipe or many at once</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/handy-json-vorschau.png" alt="Import preview: new, already there, unusable" width="240"><br><sub><b>Preview</b> – new, already there, unusable</sub></td>
   </tr>
 </table>
 
@@ -298,8 +305,9 @@ shows step-by-step instructions).
 | Way | For | How |
 |---|---|---|
 | 📸 **Read a photo** | cookbook pages, recipe cards, magazines, handwriting | take or choose photos → "mit Gemini auslesen" → one recipe opens the form for review, several open the import preview |
-| 📋 **Text** | recipes from websites, Instagram, WhatsApp | paste text – title, ingredients and steps are recognised |
+| 📋 **Text** | recipes from websites, Instagram, WhatsApp | paste text – title, ingredients and steps are recognised; pasted JSON is recognised too |
 | ✨ **Link, video** | Instagram reels, YouTube, websites | copy the prompt, open Gemini or ChatGPT, paste the answer back (free, no setup) |
+| `{ }` **JSON** | many recipes at once, e.g. prepared by an AI | paste the JSON text → "Prüfen und importieren" → preview (new, already there, unusable). code-block fences and sentences before or after the JSON from AI chats, as well as typographic quotes, are tolerated; on errors the app points to the approximate line |
 | 📄 **File** | many recipes at once | JSON in the [exchange format](docs/FORMAT.md); template: [docs/rezepte-vorlage.json](docs/rezepte-vorlage.json) |
 
 **How "read a photo" works:** photos are scaled to about 2000 px and sent to

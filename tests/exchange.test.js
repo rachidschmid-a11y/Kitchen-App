@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { normalizeRecipeInput, analyzeImport, toExchange, recipeListFrom, TEMPLATE } from '../public/js/exchange.js';
+import { normalizeRecipeInput, analyzeImport, toExchange, recipeListFrom, parseRecipeJson, looksLikeJson, TEMPLATE } from '../public/js/exchange.js';
 
 test('Vorlage: beide Schreibweisen werden verstanden', () => {
   const [a, b] = TEMPLATE.rezepte.map((r) => normalizeRecipeInput(r).recipe);
@@ -63,4 +63,53 @@ test('Die übernommene Sammlung liegt im gültigen Format vor', { skip: !existsS
   const res = analyzeImport(recipeListFrom(data), []);
   assert.equal(res.invalid.length, 0);
   assert.ok(res.fresh.length > 0);
+});
+
+test('JSON einfügen: Rezeptliste, einzelnes Rezept und Objekt mit „rezepte“', () => {
+  const eines = { title: 'Suppe', ingredients: ['1 Zwiebel'], steps: ['Kochen.'] };
+  assert.equal(parseRecipeJson(JSON.stringify(eines)).list.length, 1);
+  assert.equal(parseRecipeJson(JSON.stringify([eines, { ...eines, title: 'Salat' }])).list.length, 2);
+  assert.equal(parseRecipeJson(JSON.stringify({ rezepte: [eines] })).list[0].title, 'Suppe');
+  assert.equal(parseRecipeJson(JSON.stringify(TEMPLATE)).list.length, TEMPLATE.rezepte.length);
+});
+
+test('JSON einfügen: verzeiht Code-Zaun, Sätze davor und danach und typografische Anführungszeichen', () => {
+  const json = '{"rezepte":[{"title":"Suppe","ingredients":["1 Zwiebel"],"steps":["Kochen."]}]}';
+  assert.equal(parseRecipeJson('```json\n' + json + '\n```').list.length, 1);
+  assert.equal(parseRecipeJson('Hier ist dein Rezept:\n\n' + json + '\n\nGuten Appetit!').list.length, 1);
+  assert.equal(parseRecipeJson('﻿  ' + json + '  ').list.length, 1);
+  const weich = json.replace(/"title"/, '„title“').replace(/"Suppe"/, '„Gulaschsuppe“');
+  assert.equal(parseRecipeJson(weich).list[0].title, 'Gulaschsuppe');
+  // Gültiges JSON mit Anführungszeichen im Text bleibt unverändert
+  const mitZitat = JSON.stringify({ title: 'Suppe', ingredients: ['Salz „fein“'], steps: ['Kochen.'] });
+  assert.deepEqual(parseRecipeJson(mitZitat).list[0].ingredients, ['Salz „fein“']);
+});
+
+test('JSON einfügen: verständliche Fehler mit Zeilennummer', () => {
+  assert.match(parseRecipeJson('   ').error, /noch nichts/);
+  const kaputt = '{\n  "rezepte": [\n    {\n      "title": "Suppe"\n      "steps": ["Kochen."]\n    }\n  ]\n}';
+  const r = parseRecipeJson(kaputt);
+  assert.match(r.error, /kein gültiges JSON – etwa bei Zeile [4-6]\b/);
+  // Zeilen zählen auch dann richtig, wenn vorne Text abgeschnitten wurde
+  assert.match(parseRecipeJson('Hallo\nHier kommt es:\n' + kaputt).error, /Zeile [6-8]\b/);
+  assert.match(parseRecipeJson('{"a": 1}').error, /keine Rezepte/);
+  assert.match(parseRecipeJson('[]').error, /leer/);
+  assert.match(parseRecipeJson('{"title": "x"').error, /kein gültiges JSON/);
+});
+
+test('JSON einfügen: Komplettsicherung wird nicht als Rezeptliste behandelt', () => {
+  const r = parseRecipeJson(JSON.stringify({ recipes: [{ title: 'A' }], settings: {} }));
+  assert.equal(r.list, undefined);
+  assert.match(r.error, /Sicherung/);
+  assert.ok(r.backup);
+});
+
+test('JSON erkennen: nur Text, der wie JSON beginnt', () => {
+  assert.equal(looksLikeJson('{"title":"x"}'), true);
+  assert.equal(looksLikeJson('  [ {"title":"x"} ]'), true);
+  assert.equal(looksLikeJson('```json\n{"title":"x"}'), true);
+  assert.equal(looksLikeJson('Pfannkuchen\nZutaten:\n250 g Mehl'), false);
+  assert.equal(looksLikeJson('1. Mehl {sieben}'), false);
+  assert.equal(looksLikeJson(''), false);
+  assert.equal(looksLikeJson(null), false);
 });

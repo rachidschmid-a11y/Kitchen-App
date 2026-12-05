@@ -62,7 +62,7 @@ Deployment.
 | 🛒 **Einkaufsliste** | **Automatisch aus dem Wochenplan**: gleiche Zutaten werden zusammengefasst und umgerechnet (auch „rote“ und „gelbe“ Paprika oder „frische“ und „glatte“ Petersilie), **Abteilungen werden automatisch erkannt** und nach Supermarkt-Reihenfolge sortiert (einstellbar; Milch wahlweise **frisch (Kühlregal) oder als H-Milch (Regal)**); „Wahrscheinlich schon da“ für Zutaten aus dem Vorrat; **Standard-Einkäufe** mit einem Tipp; „abgehakt von …“; Erledigtes in den Vorrat übernehmen |
 | 🏷️ **Zutaten einsortieren** | Die App ordnet fast jede Zutat selbst einer Abteilung zu (Fleisch, Milchprodukte, Gemüse, Gewürze, Konserven, Tiefkühl …). Ist sie unsicher, erscheint ein **rotes Ausrufezeichen** – antippen, Abteilung wählen, die Antwort gilt für den ganzen Haushalt und für ähnliche Namen. Hinweis nach Import und Speichern; Seite **„Zutaten prüfen“** zeigt alle unklaren Zutaten; Grundvorrat (Wasser, Salz, Öl …) steht unter „Wahrscheinlich schon da“ |
 | 🧺 **Vorrat** | Lebensmittel nach Kühlschrank, Tiefkühler und Speisekammer; Haltbarkeitsdatum mit „morgen“, „in 2 Tagen“; **Bald verbrauchen** markieren und passende Rezepte finden |
-| 📸 **Rezepte importieren** | **Foto auslesen** – Kochbuchseite, Rezeptkarte oder Handschrift fotografieren, [Gemini](#rezepte-importieren) liest das Rezept (auch mehrere Seiten oder mehrere Rezepte auf einmal, fremdsprachige werden übersetzt, Unleserliches wird markiert statt geraten); **Text einfügen** (Webseite, Instagram, WhatsApp); **KI-Chat** für Links und Videos; **JSON-Datei** für viele Rezepte auf einmal |
+| 📸 **Rezepte importieren** | **Foto auslesen** – Kochbuchseite, Rezeptkarte oder Handschrift fotografieren, [Gemini](#rezepte-importieren) liest das Rezept (auch mehrere Seiten oder mehrere Rezepte auf einmal, fremdsprachige werden übersetzt, Unleserliches wird markiert statt geraten); **Text einfügen** (Webseite, Instagram, WhatsApp); **KI-Chat** für Links und Videos; **JSON einfügen oder als Datei** für viele Rezepte auf einmal |
 | 🔗 **Teilen & PDF** | Rezept als Link teilen – Empfänger sehen nur dieses Rezept, können Portionen umrechnen und es als PDF speichern; ohne Anmeldung, ohne Server |
 | 🖼️ **Fotos** | Foto aus Galerie oder Kamera; wird nach dem Hochladen automatisch verkleinert (ca. 100–190 KB statt mehrerer MB) und mit allen Geräten geteilt |
 | 👥 **Personen** | Eigene Anzeigenamen mit Farbe; die App zeigt, wer etwas angelegt, eingeplant, notiert oder im Laden abgehakt hat |
@@ -134,6 +134,13 @@ Der Wochenplan für den eingestellten Zeitraum. Ein Tipp auf
     <td align="center" width="33%"><img src="docs/screenshots/handy-import.png" alt="Rezept importieren: Foto auslesen mit Gemini" width="240"><br><sub><b>Foto auslesen</b> – Gemini liest Kochbuchseiten</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/handy-teilen.png" alt="Geteiltes Rezept als öffentliche Seite" width="240"><br><sub><b>Geteiltes Rezept</b> – ohne Anmeldung, als PDF speicherbar</sub></td>
     <td align="center" width="33%"><img src="docs/screenshots/handy-farben.png" alt="Farbschema und Gerätecheck" width="240"><br><sub><b>Farbschema</b> – auch mit eigenen Farben</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/handy-json.png" alt="Rezept importieren: JSON in ein Textfeld einfügen" width="240"><br><sub><b>JSON einfügen</b> – ein Rezept oder viele auf einmal</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/handy-json-vorschau.png" alt="Importvorschau mit neu, gibt es schon, unbrauchbar" width="240"><br><sub><b>Vorschau</b> – neu, schon vorhanden, unbrauchbar</sub></td>
   </tr>
 </table>
 
@@ -319,8 +326,9 @@ unter *Mehr → App & Gerät*; iPhone/iPad über *Teilen → Zum Home-Bildschirm
 | Weg | Wofür | Wie |
 |---|---|---|
 | 📸 **Foto auslesen** | Kochbuchseiten, Rezeptkarten, Zeitschriften, Handschrift | Foto aufnehmen oder mehrere wählen → „mit Gemini auslesen“ → bei einem Rezept öffnet sich das Formular zum Prüfen, bei mehreren die Importvorschau |
-| 📋 **Text** | Rezept von Webseiten, Instagram, WhatsApp | Text einfügen – Titel, Zutaten und Schritte werden erkannt |
+| 📋 **Text** | Rezept von Webseiten, Instagram, WhatsApp | Text einfügen – Titel, Zutaten und Schritte werden erkannt; eingefügtes JSON erkennt die App ebenfalls |
 | ✨ **Link, Video** | Instagram-Reels, YouTube, Webseiten | Anweisung kopieren, Gemini oder ChatGPT öffnen, Antwort zurück einfügen (kostenlos, ohne Einrichtung) |
+| `{ }` **JSON** | viele Rezepte auf einmal, z. B. von einer KI vorbereitet | JSON-Text ins Feld kopieren → „Prüfen und importieren“ → Vorschau (neu, schon vorhanden, unbrauchbar). Verziehen werden Codeblock-Markierungen und Sätze vor oder nach dem JSON aus KI-Chats sowie typografische Anführungszeichen; bei Fehlern nennt die App die ungefähre Zeile |
 | 📄 **Datei** | viele Rezepte auf einmal | JSON im [Austauschformat](docs/FORMAT.md) – z. B. vorher mit einer KI aus Fotos oder PDFs erstellt; Vorlage: [docs/rezepte-vorlage.json](docs/rezepte-vorlage.json) |
 
 **So arbeitet „Foto auslesen“:** Die Fotos werden auf ca. 2000 px verkleinert

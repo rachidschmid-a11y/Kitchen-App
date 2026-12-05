@@ -3,7 +3,7 @@ import { store, readLegacy } from '../store.js';
 import { icon } from '../icons.js';
 import { esc, toast, openDialog, confirmDialog, downloadJson, todayIso } from '../ui.js';
 import { recipeListFrom, previewImport, importRecipes, exportRecipes } from '../importer.js';
-import { TEMPLATE } from '../exchange.js';
+import { TEMPLATE, parseRecipeJson } from '../exchange.js';
 import { exportPhotos, importPhotos, deletePhoto } from '../photos.js';
 import { hintUnsure } from '../aisle-ask.js';
 
@@ -33,7 +33,8 @@ export function handleImportData(data) {
   return null;
 }
 
-export function recipeImportDialog(list) {
+// onDone: wird nach dem Übernehmen aufgerufen (z. B. um ein Eingabefeld zu leeren).
+export function recipeImportDialog(list, { onDone } = {}) {
   const p = previewImport(list);
   const names = (arr) => arr.slice(0, 8).map((r) => esc(r.title)).join(', ') + (arr.length > 8 ? ` und ${arr.length - 8} weitere` : '');
   openDialog({
@@ -64,6 +65,7 @@ export function recipeImportDialog(list) {
         const parts = [res.added && `${res.added} neu`, res.updated && `${res.updated} aktualisiert`, res.skipped && `${res.skipped} übersprungen`].filter(Boolean);
         toast(`Import fertig: ${parts.join(', ') || 'nichts geändert'}`);
         if (res.ids.length) setTimeout(() => hintUnsure(res.ids), 1200);
+        onDone?.(res);
       });
     },
   });
@@ -210,7 +212,10 @@ export function dataView({ rerender }) {
           toast(`Sicherung erstellt${photos.length ? ` – mit ${photos.length} Fotos` : ''}`);
         }
         if (e.target.closest('[data-paste-go]')) {
-          try { handleImportData(JSON.parse(root.querySelector('#jsonPaste').value)); } catch (err) { toast('Das ist kein gültiges JSON – fehlt eine Klammer oder ein Komma?'); }
+          const r = parseRecipeJson(root.querySelector('#jsonPaste').value);
+          if (r.backup) handleImportData(r.backup);
+          else if (r.error) toast(r.error);
+          else recipeImportDialog(r.list);
         }
         if (e.target.closest('[data-reset]')) {
           const ok = await confirmDialog({ title: 'Alles zurücksetzen?', text: `Alle ${store.all('recipes').length} Rezepte mit Fotos, Pläne, Listen, Personen und der Vorrat werden aus der gemeinsamen Datenbank gelöscht – für alle, die die App benutzen. Vorher unbedingt eine Sicherung herunterladen.`, confirm: 'Alles löschen' });

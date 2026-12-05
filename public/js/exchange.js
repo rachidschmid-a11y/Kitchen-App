@@ -96,6 +96,48 @@ export function recipeListFrom(data) {
   return null;
 }
 
+// Sieht der eingefügte Text nach JSON aus? (auch mit ```json-Zaun aus einem KI-Chat)
+export function looksLikeJson(text) {
+  return /^(```[a-z]*\s*)?[[{]/i.test(String(text ?? '').replace(/^﻿/, '').trim());
+}
+
+// Löst aus eingefügtem Text eine Rezeptliste. Verzeiht, was beim Kopieren aus Chats, Notizen und
+// Mails dazukommt: ```-Zäune, Sätze vor/nach dem JSON, BOM und typografische Anführungszeichen („…“).
+// Ergebnis: { list } | { error } | { error, backup } (Komplettsicherung, keine Rezeptliste).
+export function parseRecipeJson(text) {
+  const original = String(text ?? '');
+  let t = original.replace(/^﻿/, '').trim();
+  if (!t) return { error: 'Hier ist noch nichts eingefügt.' };
+  const fence = t.match(/```[a-z]*\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  const start = t.search(/[[{]/);
+  if (start > 0) t = t.slice(start);
+  const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+  if (end >= 0 && end < t.length - 1) t = t.slice(0, end + 1);
+
+  let data;
+  let failure = null;
+  try { data = JSON.parse(t); } catch (e) { failure = e; }
+  if (failure && /[“”„]/.test(t)) {
+    try { data = JSON.parse(t.replace(/[“”„]/g, '"')); failure = null; } catch (e) { /* die ursprüngliche Meldung gilt */ }
+  }
+  if (failure) {
+    const at = original.indexOf(t);
+    const pos = Number(String(failure.message).match(/position (\d+)/)?.[1]);
+    const direct = Number(String(failure.message).match(/line (\d+)/)?.[1]);
+    const line = Number.isFinite(pos) && at >= 0 ? original.slice(0, at + pos).split('\n').length
+      : Number.isFinite(direct) && at >= 0 ? original.slice(0, at).split('\n').length - 1 + direct : null;
+    return { error: `Das ist kein gültiges JSON${line ? ` – etwa bei Zeile ${line}` : ''}. Schaut euch diese Zeile und die davor an: Meist fehlt ein Komma, eine Klammer oder ein Anführungszeichen.` };
+  }
+  if (Array.isArray(data?.recipes) && data?.settings) {
+    return { error: 'Das ist eine komplette Sicherung, keine Rezeptliste. Sicherungen stellt ihr unter Mehr → Import & Export wieder her.', backup: data };
+  }
+  const list = recipeListFrom(data);
+  if (!list) return { error: 'Das JSON ist gültig, aber ich finde darin keine Rezepte. Erwartet wird eine Liste von Rezepten mit „title“, „ingredients“ und „steps“.' };
+  if (!list.length) return { error: 'Die Rezeptliste ist leer.' };
+  return { list };
+}
+
 // Prüft eine ganze Datei: was ist neu, was gibt es schon, was ist unbrauchbar?
 export function analyzeImport(list, existingTitles = []) {
   const existing = new Set(existingTitles.map(normalizeName));

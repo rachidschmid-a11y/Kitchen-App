@@ -8,6 +8,7 @@ import { parseRecipeText, buildAiPrompt } from '../recipe-text.js';
 import { startDraft } from './edit.js';
 import { navigate } from '../main.js';
 import { recipeImportDialog } from './data.js';
+import { looksLikeJson, parseRecipeJson } from '../exchange.js';
 import { prepareForAi } from '../image.js';
 import { readRecipePhotos, toDraft, toExchangeRecipe, explainError, MAX_PHOTOS } from '../ai-import.js';
 import { app, usingEmulator } from '../firebase.js';
@@ -17,8 +18,20 @@ const AI_TOOLS = [
   ['ChatGPT', 'https://chatgpt.com/'],
 ];
 
+const JSON_EXAMPLE = `{
+  "rezepte": [
+    {
+      "title": "Pfannkuchen",
+      "servings": 4,
+      "categories": ["Hauptgericht"],
+      "ingredients": ["250 g Mehl", "500 ml Milch", "3 Eier", "1 Prise Salz"],
+      "steps": ["Alles zu einem glatten Teig verrühren.", "In der Pfanne goldgelb ausbacken."]
+    }
+  ]
+}`;
+
 // Bleibt beim Neuzeichnen erhalten.
-const state = { tab: 'foto', text: '', answer: '', photos: [], busy: '', hint: '' };
+const state = { tab: 'foto', text: '', answer: '', json: '', jsonHint: '', photos: [], busy: '', hint: '' };
 
 const lists = () => ({
   categories: [...store.all('categories')].sort((a, b) => a.order - b.order).map((c) => c.name),
@@ -91,6 +104,23 @@ async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
 }
 
+// JSON (eingefügt im JSON-Tab oder im Text-Tab): Vorschau mit neu / gibt es schon / unbrauchbar.
+// Bei Fehlern landet der Text im JSON-Tab, mit einer Meldung unter dem Feld.
+function importJson(text, from, rerender) {
+  const r = parseRecipeJson(text);
+  if (r.error) {
+    state.json = text;
+    state.jsonHint = r.error;
+    state.tab = 'json';
+    rerender();
+    return;
+  }
+  state.jsonHint = '';
+  recipeImportDialog(r.list, {
+    onDone: () => { state[from] = ''; rerender(); },
+  });
+}
+
 function takeOver(text, origin) {
   const draft = parseRecipeText(text);
   if (!draft.ingredientsText && !draft.steps.length) {
@@ -104,12 +134,25 @@ function takeOver(text, origin) {
 export function importView({ rerender }) {
   const textTab = `
     <section class="card import-card">
-      <p class="import-lead">Rezept von einer Webseite, aus Instagram, WhatsApp oder einer Notiz kopieren und hier einfügen. Die App erkennt Titel, Zutaten und Schritte.</p>
+      <p class="import-lead">Rezept von einer Webseite, aus Instagram, WhatsApp oder einer Notiz kopieren und hier einfügen. Die App erkennt Titel, Zutaten und Schritte. Rezepte im JSON-Format erkennt sie ebenfalls.</p>
       <textarea id="importText" rows="12" placeholder="z. B.&#10;Pfannkuchen&#10;Zutaten für 4 Portionen:&#10;250 g Mehl&#10;500 ml Milch&#10;Zubereitung:&#10;1. Alles verrühren …">${esc(state.text)}</textarea>
       <div class="btn-row">
         <button type="button" class="btn" data-paste="text">${icon('clipboard')} Aus Zwischenablage einfügen</button>
         <button type="button" class="btn primary" data-parse-text>${icon('arrowRight')} Rezept erkennen</button>
       </div>
+    </section>`;
+
+  const jsonTab = `
+    <section class="card import-card">
+      <p class="import-lead">Rezepte im JSON-Format hier hineinkopieren – zum Beispiel von Claude oder ChatGPT vorbereitet. Ein Rezept oder viele auf einmal. Vor dem Übernehmen seht ihr, was neu ist und was es schon gibt.</p>
+      <textarea id="jsonText" class="json-field" rows="12" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder='{"rezepte": [ { "title": "…", "ingredients": ["…"], "steps": ["…"] } ]}'>${esc(state.json)}</textarea>
+      ${state.jsonHint ? `<p class="hint-box" role="alert">${esc(state.jsonHint)}</p>` : ''}
+      <div class="btn-row">
+        <button type="button" class="btn" data-paste="json">${icon('clipboard')} Aus Zwischenablage einfügen</button>
+        <button type="button" class="btn primary" data-parse-json>${icon('arrowRight')} Prüfen und importieren</button>
+      </div>
+      <details class="prompt-preview"><summary>Beispiel ansehen</summary><pre>${esc(JSON_EXAMPLE)}</pre></details>
+      <p class="muted small">Alle Felder und eine Vorlage zum Herunterladen stehen unter <a href="#/daten">Mehr → Import &amp; Export</a>. Nichts wird ohne Vorschau übernommen oder überschrieben.</p>
     </section>`;
 
   const n = state.photos.length;
@@ -161,14 +204,15 @@ export function importView({ rerender }) {
       <div><p class="eyebrow">Rezepte</p><h1>Rezept importieren</h1></div>
       <a class="btn ghost" href="#/rezepte">${icon('x')} Abbrechen</a>
     </header>
-    <div class="segment" role="tablist">
-      <button type="button" class="${state.tab === 'foto' ? 'active' : ''}" data-tab="foto" role="tab" aria-selected="${state.tab === 'foto'}">${icon('camera')} Foto auslesen</button>
+    <div class="segment import-tabs" role="tablist">
+      <button type="button" class="${state.tab === 'foto' ? 'active' : ''}" data-tab="foto" role="tab" aria-selected="${state.tab === 'foto'}">${icon('camera')} Foto</button>
       <button type="button" class="${state.tab === 'text' ? 'active' : ''}" data-tab="text" role="tab" aria-selected="${state.tab === 'text'}">${icon('clipboard')} Text</button>
+      <button type="button" class="${state.tab === 'json' ? 'active' : ''}" data-tab="json" role="tab" aria-selected="${state.tab === 'json'}">${icon('code')} JSON</button>
       <button type="button" class="${state.tab === 'ai' ? 'active' : ''}" data-tab="ai" role="tab" aria-selected="${state.tab === 'ai'}">${icon('sparkle')} Link, Video</button>
       <a href="#/daten" role="tab" aria-selected="false">${icon('upload')} Datei</a>
     </div>
-    ${state.tab === 'foto' ? fotoTab : state.tab === 'text' ? textTab : aiTab}
-    <p class="muted small">Danach öffnet sich das Rezeptformular zum Prüfen – gespeichert wird erst, wenn ihr auf „Speichern“ tippt.</p>`;
+    ${state.tab === 'foto' ? fotoTab : state.tab === 'text' ? textTab : state.tab === 'json' ? jsonTab : aiTab}
+    ${state.tab === 'json' ? '' : '<p class="muted small">Danach öffnet sich das Rezeptformular zum Prüfen – gespeichert wird erst, wenn ihr auf „Speichern“ tippt.</p>'}`;
 
   return {
     title: 'Rezept importieren',
@@ -176,6 +220,7 @@ export function importView({ rerender }) {
     mount(root) {
       root.querySelector('#importText')?.addEventListener('input', (e) => { state.text = e.target.value; });
       root.querySelector('#aiAnswer')?.addEventListener('input', (e) => { state.answer = e.target.value; });
+      root.querySelector('#jsonText')?.addEventListener('input', (e) => { state.json = e.target.value; });
       root.querySelectorAll('[data-ai-photo]').forEach((input) => input.addEventListener('change', (e) => {
         addPhotos(e.target.files);
         e.target.value = '';
@@ -198,10 +243,15 @@ export function importView({ rerender }) {
           const t = await readClipboard();
           if (t == null) return;
           state[paste.dataset.paste] = t;
+          state.jsonHint = '';
           rerender();
           return;
         }
-        if (e.target.closest('[data-parse-text]')) takeOver(state.text, 'text');
+        if (e.target.closest('[data-parse-text]')) {
+          if (looksLikeJson(state.text)) importJson(state.text, 'text', rerender);
+          else takeOver(state.text, 'text');
+        }
+        if (e.target.closest('[data-parse-json]')) importJson(state.json, 'json', rerender);
         if (e.target.closest('[data-parse-answer]')) takeOver(state.answer, 'ai');
         if (e.target.closest('[data-copy-prompt]')) toast(await copy(prompt()) ? 'Anweisung kopiert' : 'Kopieren nicht möglich – bitte unter „Anweisung ansehen“ markieren.');
         const ai = e.target.closest('[data-open-ai]');
@@ -220,4 +270,6 @@ export function importView({ rerender }) {
 export function resetImport() {
   state.text = '';
   state.answer = '';
+  state.json = '';
+  state.jsonHint = '';
 }

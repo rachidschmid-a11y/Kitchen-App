@@ -536,6 +536,12 @@ dialog.sheet[open] { animation: sheet-in .22s ease-out; }
 .import-lead { margin: 0; color: var(--ink-2); }
 .import-card textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--radius-s); padding: 10px 12px; font-size: 14.5px; line-height: 1.5; resize: vertical; }
 .import-card textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.import-card textarea.json-field { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; tab-size: 2; }
+/* fünf Reiter auf schmalen Handys: Symbole weg, enger setzen */
+@media (max-width: 480px) {
+  .import-tabs > button, .import-tabs > a { padding: 0 6px; font-size: 13px; }
+  .import-tabs > button .ic, .import-tabs > a .ic { display: none; }
+}
 .ki-steps { list-style: none; counter-reset: ki; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
 .ki-steps > li { counter-increment: ki; position: relative; padding-left: 42px; display: flex; flex-direction: column; gap: 8px; }
 .ki-steps > li::before { content: counter(ki); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-family: var(--font-mono); font-weight: 600; display: flex; align-items: center; justify-content: center; }
