@@ -94,7 +94,14 @@ test('JSON einfügen: verständliche Fehler mit Zeilennummer', () => {
   assert.match(parseRecipeJson('Hallo\nHier kommt es:\n' + kaputt).error, /Zeile [6-8]\b/);
   assert.match(parseRecipeJson('{"a": 1}').error, /keine Rezepte/);
   assert.match(parseRecipeJson('[]').error, /leer/);
-  assert.match(parseRecipeJson('{"title": "x"').error, /kein gültiges JSON/);
+  // Abgeschnitten (nicht alles kopiert): eigener Hinweis statt einer falschen Zeilenangabe
+  for (const halb of ['{"a": ', '[', '{"title": "x"', '{"rezepte": [ {"title": "Suppe", "steps": ["Kochen', '{\n  "rezepte": [\n    {"title": "x"']) {
+    const e = parseRecipeJson(halb).error;
+    assert.match(e, /bricht vorzeitig ab/, halb);
+    assert.doesNotMatch(e, /diese Zeile/, halb);
+  }
+  // Fehler mitten im Text bleibt ein normaler Fehler
+  assert.match(parseRecipeJson('{"title": "x" "b": 1}').error, /kein gültiges JSON – etwa bei Zeile 1\. Schaut euch diese Zeile/);
 });
 
 test('JSON einfügen: Komplettsicherung wird nicht als Rezeptliste behandelt', () => {

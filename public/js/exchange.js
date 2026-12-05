@@ -127,7 +127,11 @@ export function parseRecipeJson(text) {
     const direct = Number(String(failure.message).match(/line (\d+)/)?.[1]);
     const line = Number.isFinite(pos) && at >= 0 ? original.slice(0, at + pos).split('\n').length
       : Number.isFinite(direct) && at >= 0 ? original.slice(0, at).split('\n').length - 1 + direct : null;
-    return { error: `Das ist kein gültiges JSON${line ? ` – etwa bei Zeile ${line}` : ''}. Schaut euch diese Zeile und die davor an: Meist fehlt ein Komma, eine Klammer oder ein Anführungszeichen.` };
+    // Fehler ganz am Ende des Textes = abgeschnitten (nicht alles kopiert)
+    if (/end of JSON/i.test(failure.message) || (Number.isFinite(pos) && pos >= t.length)) {
+      return { error: 'Das JSON bricht vorzeitig ab – wurde alles kopiert? Am Ende fehlt vermutlich eine schließende Klammer.' };
+    }
+    return { error: `Das ist kein gültiges JSON${line ? ` – etwa bei Zeile ${line}. Schaut euch diese Zeile und die davor an` : ''}. Meist fehlt ein Komma, eine Klammer oder ein Anführungszeichen.` };
   }
   if (Array.isArray(data?.recipes) && data?.settings) {
     return { error: 'Das ist eine komplette Sicherung, keine Rezeptliste. Sicherungen stellt ihr unter Mehr → Import & Export wieder her.', backup: data };
