@@ -3,8 +3,8 @@ import { store } from '../store.js';
 import { icon } from '../icons.js';
 import { esc, toast, confirmDialog } from '../ui.js';
 import { MEAL_SLOTS, TAG_TONES, AISLES } from '../seed.js';
-import { WEEKDAYS, formatPeriod } from '../model.js';
-import { periodStartFor, setUhtMilk } from '../actions.js';
+import { WEEKDAYS, formatPeriod, normalizeName } from '../model.js';
+import { periodStartFor, setUhtMilk, suggestAisle } from '../actions.js';
 import { peopleSection, mountPeople } from './people.js';
 import { unsureList } from './ingredients.js';
 import { deviceSection, mountDevice } from '../device.js';
@@ -64,6 +64,9 @@ function customEditor(pref) {
       <div class="btn-row">${Object.entries(theme.PALETTES).map(([id, p]) => `<button type="button" class="btn small" data-from="${id}">${esc(p.label)}</button>`).join('')}</div>
     </div>`;
 }
+
+// Von Hand gewählte Abteilung für den neuen Standard-Einkauf – übersteht ein Neuzeichnen. null = Vorschlag der App.
+let pickedAisle = null;
 
 export function settingsView({ rerender }) {
   const s = store.settings();
@@ -155,11 +158,11 @@ export function settingsView({ rerender }) {
       <div class="card-head"><h2>${icon('list')} Standard-Einkäufe</h2><span class="muted small">mit einem Tipp auf der Liste</span></div>
       <ul class="edit-list">${store.all('staples').map((st) => `<li><span class="grow">${esc(st.name)}</span><span class="mono muted">${esc(st.defaultAmount || '')}</span>
         <button type="button" class="icon-btn danger" data-staple-del="${st.id}" aria-label="${esc(st.name)} löschen">${icon('trash')}</button></li>`).join('')}</ul>
-      <form class="inline-form" data-staple-form>
-        <input id="newStaple" placeholder="z. B. Hafermilch" autocomplete="off">
-        <input id="newStapleAmount" class="short" placeholder="Menge" autocomplete="off">
-        <select id="newStapleAisle" aria-label="Abteilung">${order.map((a) => `<option>${esc(a)}</option>`).join('')}</select>
-        <button class="btn" type="submit">${icon('plus')}</button>
+      <form class="inline-form staple-form" data-staple-form>
+        <input id="newStaple" placeholder="z. B. Hafermilch" autocomplete="off" enterkeyhint="done" aria-label="Neuer Standard-Einkauf">
+        <input id="newStapleAmount" class="short" placeholder="Menge" autocomplete="off" enterkeyhint="done" aria-label="Menge">
+        <select id="newStapleAisle" aria-label="Abteilung">${order.map((a) => `<option${a === pickedAisle ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>
+        <button class="btn" type="submit" aria-label="Standard-Einkauf hinzufügen">${icon('plus')}</button>
       </form>
     </section>`;
 
@@ -185,10 +188,24 @@ export function settingsView({ rerender }) {
         const name = root.querySelector('#newTag').value.trim();
         if (name) store.add('tags', { name, tone: TAG_TONES[tags.length % TAG_TONES.length] });
       });
+      // Die Abteilung folgt dem Namen (wie auf der Einkaufsliste), bis sie jemand selbst auswählt.
+      const stapleName = root.querySelector('#newStaple');
+      const stapleAisle = root.querySelector('#newStapleAisle');
+      const aisleFor = (name) => {
+        if (pickedAisle && order.includes(pickedAisle)) return pickedAisle;
+        const guess = suggestAisle(name);
+        return order.includes(guess) ? guess : stapleAisle.value;
+      };
+      stapleName.addEventListener('input', () => { if (stapleName.value.trim()) stapleAisle.value = aisleFor(stapleName.value.trim()); });
+      stapleAisle.addEventListener('change', () => { pickedAisle = stapleAisle.value; });
       root.querySelector('[data-staple-form]').addEventListener('submit', (e) => {
         e.preventDefault();
-        const name = root.querySelector('#newStaple').value.trim();
-        if (name) store.add('staples', { name, defaultAmount: root.querySelector('#newStapleAmount').value.trim(), aisle: root.querySelector('#newStapleAisle').value });
+        const name = stapleName.value.trim();
+        if (!name) { stapleName.focus(); return; }
+        if (store.all('staples').some((st) => normalizeName(st.name) === normalizeName(name))) { toast(`${name} gehört schon zu euren Standard-Einkäufen.`); return; }
+        const aisle = aisleFor(name);
+        pickedAisle = null;
+        store.add('staples', { name, defaultAmount: root.querySelector('#newStapleAmount').value.trim(), aisle });
       });
       // Farbwähler: live anwenden, ohne neu zu zeichnen (sonst schließt sich der Wähler).
       root.querySelectorAll('[data-color]').forEach((input) => input.addEventListener('input', () => {
@@ -200,7 +217,9 @@ export function settingsView({ rerender }) {
       }));
 
       root.addEventListener('click', async (e) => {
-        const pal = e.target.closest('[data-palette]');
+        // Nur die Knöpfe: <html> trägt für das Farbschema selbst data-palette und data-mode. Ohne „button“ träfe jeder
+        // Klick dorthin, die Seite würde neu gezeichnet und jedes Eingabefeld verlöre seinen Text.
+        const pal = e.target.closest('button[data-palette]');
         if (pal) {
           // Beim ersten Mal startet „Eigenes“ mit den Farben des bisher gewählten Schemas.
           const patch = { palette: pal.dataset.palette };
@@ -210,7 +229,7 @@ export function settingsView({ rerender }) {
         }
         const from = e.target.closest('[data-from]');
         if (from) { theme.set({ custom: theme.customFrom(from.dataset.from), customSaved: true }); rerender(); }
-        const mode = e.target.closest('[data-mode]');
+        const mode = e.target.closest('button[data-mode]');
         if (mode) { theme.set({ mode: mode.dataset.mode }); rerender(); }
         const len = e.target.closest('[data-len]');
         if (len) store.setSettings({ planLength: Math.min(10, Math.max(3, (s.planLength ?? 7) + Number(len.dataset.len))) });

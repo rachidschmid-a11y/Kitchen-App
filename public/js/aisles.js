@@ -25,7 +25,7 @@ const RULES = [
   (n) => has(n, /backpapier|zahnstocher|spieß|spiess|\bfaden\b|raclettegrill|förmchen|dampfgarer|eisstiele|alufolie|frischhaltefolie/) && ['Sonstiges', true],
   (n) => has(n, /^(?:lauwarmes |heißes |kaltes |warmes |kochendes )?wasser(?: oder .+)?$|nudelwasser|kochwasser|stärkewasser/) && ['Sonstiges', true],
   (n) => has(n, /^(?:toppings?|belag)\b|nach wahl$/) && ['Sonstiges', false],
-  (n) => has(n, /spülmittel|spülmaschine|geschirrspül|waschmittel|toilettenpapier|küchenrolle|küchenpapier|müllbeutel|müllsäcke|taschentücher|zahnpasta|seife|shampoo|duschgel|schwamm|windeln/) && ['Drogerie', false],
+  (n) => has(n, /spülmittel|spülmaschine|geschirrspül|waschmittel|toilettenpapier|klopapier|küchenrolle|küchenpapier|müllbeutel|müllsäcke|taschentücher|zahnpasta|seife|shampoo|duschgel|schwamm|windeln/) && ['Drogerie', false],
   (n) => has(n, /dekor|lebensmittelfarbe|zuckerperlen|streusel|gefriergetrocknet/) && ['Trockenwaren', false],
 
   // ---- Tiefkühl ----
@@ -77,7 +77,7 @@ const RULES = [
   (n) => has(n, /milch|sahne|rahm|schmand|crème[ -]fraîche|creme[ -]fraiche|joghurt|jogurt|quark|frischkäse|käse|mozzarella|mascarpone|ricotta|parmesan|\bfeta\b|gouda|emmentaler|brie\b|cheddar|scamorza|hirtenkäse|bergkäse|halloumi|butter\b|buttermilch|\beier?\b|\beigelb|\beiweiß|bio-eier|kefir/) && !has(n, /malzmilch|erdnussbutter|butternut/) && ['Kühlregal', false],
 
   // ---- Fleisch & Fisch ----
-  (n) => has(n, /hackfleisch|rinderhack|\bhack\b|rind|schwein|hähnchen|hühnchen|geflügel|\bpute\b|puten|lamm|speck|bacon|pancetta|schinken|wurst|würstchen|würste|salsiccia|salami|bresaola|schnitzel|filet\b|keule|lachs|fisch|garnele|thunfisch|kotelett|steak/) && ['Fleisch & Fisch', false],
+  (n) => has(n, /hackfleisch|rinderhack|\bhack\b|rind|schwein|hähnchen|hühnchen|geflügel|\bpute\b|puten|lamm|speck|bacon|pancetta|schinken|wurst|würstchen|würste|salsiccia|salami|aufschnitt|bresaola|schnitzel|filet\b|keule|lachs|fisch|garnele|thunfisch|kotelett|steak/) && ['Fleisch & Fisch', false],
 
   // ---- Trockenwaren ----
   (n) => has(n, /mehl\b|mehl$|\breis\b|reis$|reisnudel|nudel|pasta|spaghetti|penne|farfalle|makkaroni|orzo|bulgur|couscous|cannelloni|lasagne|haferflocken|instantflocken|haferkekse|linsen|urad dal|nüsse|nuss\b|mandeln|walnüsse|haselnüsse|cashew|erdnüsse|pistazien|pinienkerne|kürbiskerne|sonnenblumenkerne|sesam|kokosraspel|rosinen|trockenpflaumen|getrocknete|datteln|medjool|datteln|trocken/) && ['Trockenwaren', false],

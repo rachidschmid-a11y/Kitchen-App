@@ -185,6 +185,9 @@ export function setUhtMilk(uht) {
     for (const c of store.all('catalog')) {
       if (isDrinkingMilk(c.name) && c.aisle === wasAisle) store.update('catalog', c.id, { aisle });
     }
+    for (const st of store.all('staples')) {
+      if (isDrinkingMilk(st.name) && st.aisle === wasAisle) store.update('staples', st.id, { aisle });
+    }
     const catalog = store.all('catalog');
     store.setAll('shoppingItems', store.all('shoppingItems').map((i) => {
       const { entry } = resolveIngredient(i.name, catalog);
@@ -222,6 +225,11 @@ export function addRecipeToShopping(recipe, servings) {
   return generated.length;
 }
 
+// Abteilung für einen Namen: was im Katalog steht, gilt zuerst, sonst schätzt die App.
+export function suggestAisle(name) {
+  return resolveIngredient(name, store.all('catalog')).entry?.aisle || guessAisle(name, '', shopOptions()).aisle;
+}
+
 // Freien Artikel hinzufügen; Abteilung kommt aus dem Katalog (wird dort gelernt).
 // Steht die Zutat schon unter „Wahrscheinlich schon da“, wird sie stattdessen auf die Liste geholt.
 export function addShoppingItem({ name, amountText = '' }) {
@@ -240,12 +248,12 @@ export function addShoppingItem({ name, amountText = '' }) {
 
 // Standard-Einkauf mit gewählter Menge auf die Liste setzen (oder die Menge ändern).
 export function setStapleOnList(staple, amountText) {
-  const { key, entry } = resolveIngredient(staple.name, store.all('catalog'));
+  const { key } = resolveIngredient(staple.name, store.all('catalog'));
   const own = store.all('shoppingItems').find((i) => i.key === key && !i.checked && i.source === 'staple');
   if (own) store.update('shoppingItems', own.id, { amountText, needed: true });
   else {
     store.add('shoppingItems', {
-      key, name: staple.name, amountText, aisle: staple.aisle || entry?.aisle || guessAisle(staple.name, '', shopOptions()).aisle,
+      key, name: staple.name, amountText, aisle: staple.aisle || suggestAisle(staple.name),
       source: 'staple', checked: false, needed: true, fromRecipeIds: [],
     });
   }

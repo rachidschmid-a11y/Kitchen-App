@@ -128,3 +128,9 @@ test('Sicherheit: bei eindeutigen Wörtern sicher, bei allgemeinen oder unbekann
   const items = [{ id: 'i1', name: 'Zephyrmolch-Pulver', checked: false }, { id: 'i2', name: 'Spülmittel', checked: false }];
   assert.deepEqual(collectUnsure({ recipes: [], catalog: [], shoppingItems: items }).map((u) => [u.name, u.onList]), [['Zephyrmolch-Pulver', true]]);
 });
+
+test('Aufschnitt und Klopapier werden erkannt', () => {
+  assert.equal(guessAisle('Aufschnitt').aisle, 'Fleisch & Fisch');
+  assert.equal(guessAisle('Käseaufschnitt').aisle, 'Kühlregal');
+  assert.equal(guessAisle('Klopapier').aisle, 'Drogerie');
+});

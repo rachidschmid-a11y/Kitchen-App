@@ -340,6 +340,12 @@ dialog.sheet[open] { animation: sheet-in .22s ease-out; }
 .inline-form input { flex: 1; min-width: 0; }
 .inline-form input.short { flex: 0 0 90px; }
 .inline-form select { flex: 0 1 150px; min-width: 0; }
+/* Vier Felder in einer Zeile sind am Handy zu eng: Name bekommt die erste Zeile für sich. */
+@media (max-width: 640px) {
+  .staple-form { flex-wrap: wrap; }
+  .staple-form #newStaple { flex: 1 1 100%; }
+  .staple-form select { flex: 1 1 0; }
+}
 .inline-form.small input { min-height: 38px; font-size: 14px; }
 .inline-form.small .btn { min-height: 38px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
