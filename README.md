@@ -66,7 +66,7 @@ Deployment.
 | 🔗 **Teilen & PDF** | Rezept als Link teilen – Empfänger sehen nur dieses Rezept, können Portionen umrechnen und es als PDF speichern; ohne Anmeldung, ohne Server |
 | 🖼️ **Fotos** | Foto aus Galerie oder Kamera; wird nach dem Hochladen automatisch verkleinert (ca. 100–190 KB statt mehrerer MB) und mit allen Geräten geteilt |
 | 👥 **Personen** | Eigene Anzeigenamen mit Farbe; die App zeigt, wer etwas angelegt, eingeplant, notiert oder im Laden abgehakt hat |
-| 🎨 **Aussehen** | Farbschemata Lagune, Fjord, Nest oder **eigenes aus 4 Wunschfarben** (Kontrast wird automatisch geprüft); hell, dunkel oder automatisch |
+| 🎨 **Aussehen** | Farbschemata Lagune, Fjord, Nest, **System** (Farben und Schrift des Geräts) oder **eigenes aus 4 Wunschfarben** (Kontrast wird automatisch geprüft); hell, dunkel oder wie das Gerät |
 | 📴 **Offline & App** | Offline-Speicher für Daten und App; installierbar als App (Android, iPhone/iPad mit Anleitung, Desktop); Gerätecheck unter „Mehr“ |
 | 💾 **Import & Export** | Rezepte als JSON exportieren/importieren (mit Vorschau: neu, schon vorhanden, unbrauchbar), komplette Sicherung inkl. Fotos und Wiederherstellen |
 | 🔒 **Zugriffsschutz** | Anmeldung nur mit Google und nur für freigegebene, bestätigte Adressen – serverseitig in den Firestore-Regeln geprüft |

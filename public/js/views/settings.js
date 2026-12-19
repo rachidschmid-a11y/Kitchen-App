@@ -100,7 +100,7 @@ export function settingsView({ rerender }) {
       <div class="palettes">${Object.entries(theme.PALETTES).map(([id, p]) => paletteCard(id, p, pref.palette === id)).join('')}${customCard(pref, pref.palette === 'custom')}</div>
       ${pref.palette === 'custom' ? customEditor(pref) : ''}
       <div class="setting-row"><span>Helligkeit</span>
-        <div class="segment compact">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, l]) => `<button type="button" class="${pref.mode === v ? 'active' : ''}" data-mode="${v}">${l}</button>`).join('')}</div>
+        <div class="segment compact">${[['auto', 'Wie Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([v, l]) => `<button type="button" class="${pref.mode === v ? 'active' : ''}" data-mode="${v}">${l}</button>`).join('')}</div>
       </div>
     </section>
 
@@ -223,6 +223,8 @@ export function settingsView({ rerender }) {
         if (pal) {
           // Beim ersten Mal startet „Eigenes“ mit den Farben des bisher gewählten Schemas.
           const patch = { palette: pal.dataset.palette };
+          // „System“ heißt auch: hell oder dunkel wie das Gerät (lässt sich danach umstellen).
+          if (pal.dataset.palette === 'system' && pref.palette !== 'system') patch.mode = 'auto';
           if (pal.dataset.palette === 'custom' && pref.palette !== 'custom' && !pref.customSaved) patch.custom = theme.customFrom(pref.palette);
           theme.set(patch);
           rerender();

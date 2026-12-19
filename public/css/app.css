@@ -153,7 +153,7 @@ body.immersive .screen { padding-bottom: calc(24px + var(--safe-b)); }
 .segment { display: flex; background: var(--surface-3); border-radius: 100px; padding: 4px; gap: 4px; }
 .segment > a, .segment > button, .seg-opt span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border-radius: 100px; border: none; background: none; color: var(--ink-2); font-weight: 600; font-size: 13.5px; text-decoration: none; cursor: pointer; padding: 0 10px; text-align: center; }
 .segment > .active, .seg-opt input:checked + span { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
-.segment.compact > button { min-height: 32px; font-size: 12.5px; }
+.segment.compact > button { min-height: 32px; font-size: 12.5px; flex: 1 0 auto; white-space: nowrap; }
 .seg-opt { flex: 1; display: flex; }
 .seg-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .seg-opt input:focus-visible + span { outline: 2px solid var(--accent); }

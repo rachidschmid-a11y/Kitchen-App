@@ -156,6 +156,45 @@
     };
   }
 
+  // ---------- „System“: neutrale Flächen, Akzentfarbe und Schrift des Geräts ----------
+
+  var SYSTEM_FONTS = {
+    'font-display': 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    'font-body': 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    'font-mono': 'ui-monospace, "SFMono-Regular", Consolas, "Roboto Mono", monospace',
+  };
+  var FALLBACK_ACCENT = '#2F6FDE';
+
+  // Die Akzentfarbe verrät nicht jeder Browser (Chrome nur der installierten App) – sonst gilt ein neutrales Blau.
+  function deviceAccent() {
+    try {
+      if (!window.CSS || !CSS.supports('color', 'AccentColor')) return FALLBACK_ACCENT;
+      var probe = document.createElement('span');
+      probe.style.cssText = 'display:none;color:AccentColor';
+      document.documentElement.appendChild(probe);
+      var m = getComputedStyle(probe).color.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+      probe.remove();
+      return m && m[4] !== '0' ? rgbToHex([+m[1], +m[2], +m[3]]) : FALLBACK_ACCENT;
+    } catch (e) { return FALLBACK_ACCENT; }
+  }
+
+  function systemTokens(dark) {
+    var accent = deviceAccent(), c = toHsl(accent);
+    if (c[2] > 0.9) accent = hsl(c[0], c[1], 0.6); // fast weißer Akzent wäre auf hellem Grund unsichtbar
+    var t = deriveCustom({ bg: '#F3F4F6', accent: accent, accent2: accent, surface: '#E2E5EA' }, dark);
+    delete t['surface-dark'];
+    // Die Akzentfarbe sucht hier niemand aus – deshalb auch auf getönten Flächen für lesbare Schrift sorgen.
+    if (!dark) t['accent-strong'] = adjustFor(t['accent-strong'], t['accent-soft'], 4.5, -0.02);
+    return t;
+  }
+
+  // Erst beim Zugriff berechnet, damit eine am Gerät geänderte Akzentfarbe ankommt.
+  PALETTES.system = {
+    label: 'System', desc: 'Farben & Schrift eures Geräts', fonts: SYSTEM_FONTS,
+    get light() { return systemTokens(false); },
+    get dark() { return systemTokens(true); },
+  };
+
   // Die 4 Wunschfarben einer Vorlage – Startpunkt für „Eigenes“.
   function customFrom(id) {
     var p = (PALETTES[id] || PALETTES.lagune).light;
@@ -194,6 +233,11 @@
     var tokens = res.tokens;
     var root = document.documentElement;
     for (var k in tokens) root.style.setProperty('--' + k, tokens[k]);
+    var fonts = (PALETTES[pref.palette] || {}).fonts;
+    for (var f in SYSTEM_FONTS) {
+      if (fonts) root.style.setProperty('--' + f, fonts[f]);
+      else root.style.removeProperty('--' + f);
+    }
     root.setAttribute('data-mode', dark ? 'dark' : 'light');
     root.setAttribute('data-palette', pref.palette);
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -207,6 +251,10 @@
   }
 
   media.addEventListener('change', function () { apply(); });
+  // Für eine geänderte Akzentfarbe gibt es kein Signal: beim Zurückkehren in die App nachsehen.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && resolve().palette === 'system') apply();
+  });
   apply();
   window.RezepteTheme = {
     PALETTES: PALETTES,

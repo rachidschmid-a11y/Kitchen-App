@@ -64,7 +64,7 @@ instance – access rules, local development and deployment.
 | 🔗 **Sharing & PDF** | Share a recipe as a link – recipients see only that recipe, can scale servings and save it as PDF; no sign-in, no server |
 | 🖼️ **Photos** | From gallery or camera; compressed automatically after upload (about 100–190 KB instead of several MB) and shared with all devices |
 | 👥 **People** | Own display names with colours; the app shows who added, planned, noted or ticked off something |
-| 🎨 **Look** | Colour schemes Lagune, Fjord, Nest or **your own from 4 colours** (contrast is checked automatically); light, dark or automatic |
+| 🎨 **Look** | Colour schemes Lagune, Fjord, Nest, **System** (the device's colours and font) or **your own from 4 colours** (contrast is checked automatically); light, dark or following the device |
 | 📴 **Offline & app** | Offline storage for data and app; installable (Android, iPhone/iPad with instructions, desktop); device check under "Mehr" |
 | 💾 **Import & export** | Export/import recipes as JSON (with preview: new, already there, unusable), full backup including photos and restore |
 | 🔒 **Access control** | Google sign-in only, and only for allowed, verified addresses – enforced server-side in the Firestore rules |
